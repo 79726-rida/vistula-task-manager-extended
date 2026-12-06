@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Task Manager Extended — Statistics</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Statistics</h1>
+    <p>Vistula Student ID: <span id="student-id">79726</span></p>
+    <p><a href="index.html">&larr; Back to tasks</a></p>
+  </header>
+
+  <main>
+    <p>
+      <button type="button" id="refresh-stats">Refresh Statistics</button>
+    </p>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-value" id="stat-total">0</span>
+        Total tasks
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="stat-completed">0</span>
+        Completed
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="stat-incomplete">0</span>
+        Incomplete
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="stat-percent">0%</span>
+        Completed
+      </div>
+    </section>
+
+    <section>
+      <h2>Tasks per category</h2>
+      <ul class="category-stats-list" id="category-stats-list"></ul>
+    </section>
+
+    <p id="stats-status-message" role="status"></p>
+  </main>
+
+  <script src="statistics.js"></script>
+</body>
+</html>
