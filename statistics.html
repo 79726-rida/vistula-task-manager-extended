@@ -3,48 +3,91 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Task Manager Extended — Statistics</title>
+<title>Task Statistics</title>
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header>
-    <h1>Statistics</h1>
-    <p>Vistula Student ID: <span id="student-id">79726</span></p>
-    <p><a href="index.html">&larr; Back to tasks</a></p>
+    <h1>Task Statistics</h1>
+    <p>Implemented by student ID: 79757</p>
+    <p><a href="index.html">Back to tasks</a></p>
   </header>
 
   <main>
-    <p>
-      <button type="button" id="refresh-stats">Refresh Statistics</button>
-    </p>
+    <button type="button" id="refresh">Refresh Statistics</button>
+    <p id="message" role="status"></p>
 
-    <section class="stats-grid">
-      <div class="stat-card">
-        <span class="stat-value" id="stat-total">0</span>
-        Total tasks
-      </div>
-      <div class="stat-card">
-        <span class="stat-value" id="stat-completed">0</span>
-        Completed
-      </div>
-      <div class="stat-card">
-        <span class="stat-value" id="stat-incomplete">0</span>
-        Incomplete
-      </div>
-      <div class="stat-card">
-        <span class="stat-value" id="stat-percent">0%</span>
-        Completed
-      </div>
-    </section>
+    <ul>
+      <li>Total tasks: <strong id="total">-</strong></li>
+      <li>Completed tasks: <strong id="completed">-</strong></li>
+      <li>Incomplete tasks: <strong id="incomplete">-</strong></li>
+      <li>Percentage completed: <strong id="percentage">-</strong></li>
+    </ul>
 
-    <section>
-      <h2>Tasks per category</h2>
-      <ul class="category-stats-list" id="category-stats-list"></ul>
-    </section>
-
-    <p id="stats-status-message" role="status"></p>
+    <h2>Tasks in each category</h2>
+    <ul id="categories"></ul>
   </main>
 
-  <script src="statistics.js"></script>
+  <script>
+    // Show a value inside the element with this id
+    function show(id, value) {
+      document.getElementById(id).textContent = value;
+    }
+
+    // Send a GET request to the Supabase REST API
+    async function getData(config, path) {
+      const response = await fetch(`${config.supabaseUrl}/rest/v1/${path}`, {
+        headers: { apikey: config.supabasePublishableKey },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error(`Request failed (status ${response.status})`);
+      }
+      return response.json();
+    }
+
+    function addCategoryRow(name, count) {
+      const item = document.createElement("li");
+      item.textContent = `${name}: ${count}`;
+      document.getElementById("categories").appendChild(item);
+    }
+
+    async function loadStatistics() {
+      show("message", "Loading...");
+      try {
+        const config = await (await fetch("config.json")).json();
+        const tasks = await getData(config, "tasks?select=completed,category_id");
+        const categories = await getData(config, "categories?select=*&order=name.asc");
+
+        const total = tasks.length;
+        const completed = tasks.filter((task) => task.completed).length;
+        // Avoid dividing by zero when there are no tasks
+        const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+        show("total", total);
+        show("completed", completed);
+        show("incomplete", total - completed);
+        show("percentage", `${percentage}%`);
+
+        // Count the tasks whose foreign key matches each category
+        show("categories", "");
+        for (const category of categories) {
+          const count = tasks.filter((task) => task.category_id === category.id).length;
+          addCategoryRow(category.name, count);
+        }
+        const withoutCategory = tasks.filter((task) => task.category_id === null).length;
+        if (withoutCategory > 0) {
+          addCategoryRow("No category", withoutCategory);
+        }
+
+        show("message", `Updated at ${new Date().toLocaleTimeString()}`);
+      } catch (error) {
+        show("message", `Error: ${error.message}`);
+      }
+    }
+
+    document.getElementById("refresh").addEventListener("click", loadStatistics);
+    loadStatistics();
+  </script>
 </body>
 </html>
